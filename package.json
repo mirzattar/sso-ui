@@ -1,0 +1,18 @@
+{
+	"name": "sso-ui",
+	"version": "0.0.0",
+	"private": true,
+	"scripts": {
+		"deploy": "bun build ./src/index.ts --target=node --production --outfile=./dist/index.js && wrangler deploy",
+		"dev": "bun build ./src/index.ts --target=node --outfile=./dist/dev.js && wrangler dev",
+		"start": "wrangler dev",
+		"typegen": "wrangler types --env-interface CloudflareBindings"
+	},
+	"devDependencies": {
+		"wrangler": "^4.171.0"
+	},
+	"dependencies": {
+		"fast-xml-parser": "^5.12.1",
+		"hono": "^4.13.23"
+	}
+}

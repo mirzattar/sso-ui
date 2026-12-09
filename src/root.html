@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>SSO UI using Workers</title>
+	<style>
+		html,
+		body {
+			padding: 0
+		}
+
+		*,
+		*::after,
+		*::before {
+			margin: 0;
+			box-sizing: border-box
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			html {
+				interpolate-size: allow-keywords;
+			}
+		}
+
+		input,
+		button,
+		textarea,
+		select {
+			font: inherit;
+		}
+	</style>
+	<style>
+		:root {
+			--accent: #f6dB00;
+		}
+
+		body {
+			background-color: oklch(25% 0 0);
+			color: whitesmoke;
+			font-family: sans-serif;
+			font-size: 14pt;
+			min-height: 100vh;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			line-height: 1.6;
+			text-wrap: pretty;
+		}
+
+		main {
+			background-color: color-mix(in oklch, black, var(--accent) 25%);
+			max-width: 40rem;
+			padding: 1rem;
+			text-align: center;
+			border-radius: 12px;
+			border: 1px solid color-mix(in oklch, black, var(--accent));
+			margin-inline: 1.5rem;
+		}
+
+		p {
+			margin-block: 1rem;
+		}
+
+		a {
+			display: block;
+			background-color: var(--accent);
+			max-width: fit-content;
+			margin-inline: auto;
+			color: black;
+			text-decoration-color: transparent;
+			font-weight: bold;
+			padding: .5rem 1rem;
+			border-radius: 8px;
+			transition: translate 100ms ease-out, scale 100ms ease-out;
+
+			&:is(:hover, :focus-visible) {
+				translate: 0 -5%;
+				scale: 1.05;
+			}
+		}
+
+		.accent {
+			color: black;
+			background-color: var(--accent);
+			padding: .5rem;
+			border-radius: 8px;
+		}
+
+		hr {
+			background-color: color-mix(in oklch, black, var(--accent));
+			border: 0;
+			padding: 0.1px;
+			margin-block: 1rem;
+		}
+
+		details {
+			text-align: justify;
+			font-size: smaller;
+		}
+
+		details::details-content {
+			block-size: 0;
+			overflow: clip;
+			transition:
+				block-size 250ms ease-out,
+				content-visibility 250ms ease-out allow-discrete;
+		}
+
+		details[open]::details-content {
+			block-size: auto;
+		}
+
+		summary {
+			cursor: pointer;
+			color: gray;
+		}
+
+		dl {
+			margin-block-start: 1rem;
+		}
+
+		dd {
+			padding-inline-start: 1em;
+			margin-block-end: 1rem;
+		}
+
+		code {
+			background-color: black;
+			color: var(--accent);
+			padding: .2rem;
+			border: 1px solid color-mix(in oklch, black, var(--accent));
+			border-radius: 8px;
+		}
+
+		li {
+			margin-block: .5em;
+		}
+	</style>
+</head>
+
+<body>
+	<main>
+		<h1><span class="accent">SSO UI</span> using Workers</h1>
+		<p>Login dengan metode ini bersifat <i>stateless</i>, tidak ada data yang disimpan dalam server, dan tidak
+			memerlukan server berjalan.</p>
+		<p>Kekurangannya adalah tidak ada session tracking sama sekali. Jika ada user ingin melakukan SLO...hihu.</p>
+		<a href="/login">Login with SSO</a>
+		<hr>
+		<details>
+			<summary>Docs</summary>
+			<dl>
+				<dt><code>/login?service=&lt;SERVICE URI&gt;</code></dt>
+				<dd>
+					Login endpoint. Only interactive login is allowed.
+					<ul>
+						<li><code>SERVICE URI</code>: The URI of the service to pass to the SSO callback.</li>
+					</ul>
+				</dd>
+
+				<dt><code>/callback?ticket=&lt;CAS TICKET&gt;&callback=&lt;CALLBACK URI&gt;</code></dt>
+				<dd>
+					Callback endpoint to verify the given SSO ticket. Can also callback to a different URI if needed.
+					<ul>
+						<li><code>CAS TICKET</code>: The CAS ticket to verify.</li>
+						<!-- <li><code>CALLBACK URI</code>: The callback URI. The redirect will pass the SSO metadata as a base64-encoded JSON string in a query parameter (<code>?sso_meta=</code>).</li> -->
+					</ul>
+				</dd>
+			</dl>
+		</details>
+	</main>
+</body>
+
+</html>
