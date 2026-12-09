@@ -25,7 +25,7 @@ type FailedAuth = {
 	}
 }
 
-const SSO_URL = "https://sso.ui.ac.id/cas2" as const
+const SSO_URL = "https://sso.ui.ac.id/cas" as const
 const SESSION_COOKIE_NAME = "app_session" as const
 const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true })
 
