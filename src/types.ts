@@ -7,7 +7,7 @@ export type SuccessfulAuth = {
 		user: string,
 		attributes: {
 			ldap_cn: string
-			kd_org: string
+			kd_org: `${number}.${number}.${number}.${number}`
 			peran_user: "mahasiswa" | "staff"
 			nama: string
 			npm: `${number}`

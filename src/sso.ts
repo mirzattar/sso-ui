@@ -1,47 +1,52 @@
-import { Context } from "hono"
 import { XMLParser } from "fast-xml-parser"
+import { Context } from "hono"
 import { CASResponse } from "./types"
 
-const SSO_URL = "https://sso.ui.ac.id/cas" as const
+const SSO_URL = "https://sso.ui.ac.id/cas2" as const
 const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true })
 
 export async function redirectToSso<T extends Context>(c: T): Promise<Response> {
-	const serviceTicket = c.req.query("ticket")
-	const loginEndpoint = `${SSO_URL}/login?service=${encodeURIComponent(new URL(c.req.url).origin + "/callback")}`
+	const loginEndpoint =
+		`${SSO_URL}/login`
+		+ `?service=${encodeURIComponent(new URL(c.req.url).origin + "/callback")}`
 
-	if (!serviceTicket) return c.redirect(loginEndpoint, 302)
-
-	return new Response("An unknown error occured while trying to redirect to the SSO server.", { status: 500 })
+	return c.redirect(loginEndpoint, 302)
 }
 
 export async function ssoCallback<T extends Context>(c: T): Promise<Response> {
 	const serviceTicket = c.req.query("ticket")
-	const validateEndpoint = `${SSO_URL}/serviceValidate?service=${encodeURIComponent(new URL(c.req.url).origin + "/callback")}&ticket=${serviceTicket}`
+	if (!serviceTicket) return new Response("Service ticket not found!", { status: 400 })
+
+	const serviceUrl = new URL(c.req.url).origin + "/callback"
+	const validateEndpoint =
+		`${SSO_URL}/serviceValidate`
+		+ `?service=${encodeURIComponent(serviceUrl)}`
+		+ `&ticket=${serviceTicket}`
+	console.log(validateEndpoint)
 
 	try {
-		const response = await fetch(validateEndpoint)
-			.then(r => r.text())
-			.then(t => {
-				if (t.includes("Bad Request")) throw new Error("400")
-				return parser.parse(t) as CASResponse | undefined
-			})
-			.then(data => {
-				if (!data) throw new Error("empty")
-				return data.serviceResponse
-			})
+		const response = await fetch(validateEndpoint, {
+			headers: {
+				"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+				"Accept": "application/xml,text/xml"
+			}
+		})
 
-		if (response) {
-			return new Response(JSON.stringify(response), {
-				headers: { "Content-Type": "application/json" }
-			})
+		const responseText = await response.text()
+
+		if (!response.ok) {
+			return new Response(`CAS server responded with HTTP ${response.status} for service "${serviceUrl}". Raw response:\n\n${responseText}`, { status: 502 })
 		}
+
+		const parsed = parser.parse(responseText) as CASResponse | undefined
+
+		if (!parsed?.serviceResponse) return new Response(`Error while parsing authentication payload. Raw response:\n\n${responseText}`, { status: 500 })
+
+		return new Response(JSON.stringify(parsed.serviceResponse), {
+			headers: { "Content-Type": "application/json" }
+		})
 	} catch (err) {
-		if (!(err instanceof Error)) return new Response("An error occured while trying to verify the SSO callback.", { status: 502 })
-
-		if (err.message === "400") return new Response("CAS server responded with \"400 Bad Request\". This application can only be used for localhost-origin authentication.", { status: 502 })
-
-		if (err.message === "empty") return new Response("Error while parsing authentication payload: parse result was empty.", { status: 500 })
+		const message = err instanceof Error ? err.message : String(err)
+		return new Response(`Failed to reach SSO server: ${message}`, { status: 502 })
 	}
-
-	return new Response("An unknown error occured while trying to verify the SSO callback.", { status: 500 })
 }
