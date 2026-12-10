@@ -1,32 +1,8 @@
 import { Context } from "hono"
 import { XMLParser } from "fast-xml-parser"
-
-type CASResponse = {
-	serviceResponse: SuccessfulAuth | FailedAuth
-}
-
-type SuccessfulAuth = {
-	authenticationSuccess: {
-		user: string,
-		attributes: {
-			ldap_cn: string
-			kd_org: string
-			peran_user: "mahasiswa" | "staff"
-			nama: string
-			npm: string
-		}
-	}
-}
-
-type FailedAuth = {
-	authenticationFailure: {
-		code: string
-		description: string
-	}
-}
+import { CASResponse } from "./types"
 
 const SSO_URL = "https://sso.ui.ac.id/cas" as const
-const SESSION_COOKIE_NAME = "app_session" as const
 const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true })
 
 export async function redirectToSso<T extends Context>(c: T): Promise<Response> {
@@ -42,23 +18,30 @@ export async function ssoCallback<T extends Context>(c: T): Promise<Response> {
 	const serviceTicket = c.req.query("ticket")
 	const validateEndpoint = `${SSO_URL}/serviceValidate?service=${encodeURIComponent(new URL(c.req.url).origin + "/callback")}&ticket=${serviceTicket}`
 
-	console.log(validateEndpoint)
+	try {
+		const response = await fetch(validateEndpoint)
+			.then(r => r.text())
+			.then(t => {
+				if (t.includes("Bad Request")) throw new Error("400")
+				return parser.parse(t) as CASResponse | undefined
+			})
+			.then(data => {
+				if (!data) throw new Error("empty")
+				return data.serviceResponse
+			})
 
-	const response = await fetch(validateEndpoint)
-		.then(r => r.text())
-		.then(t => {
-			console.log(t)
-			return parser.parse(t) as CASResponse | undefined
-		})
-		.then(data => {
-			if (!data) return
-			return data.serviceResponse
-		})
+		if (response) {
+			return new Response(JSON.stringify(response), {
+				headers: { "Content-Type": "application/json" }
+			})
+		}
+	} catch (err) {
+		if (!(err instanceof Error)) return new Response("An error occured while trying to verify the SSO callback.", { status: 502 })
 
-	if (response) {
-		return new Response(JSON.stringify(response), {
-			headers: { "Content-Type": "application/json" }
-		})
+		if (err.message === "400") return new Response("CAS server responded with \"400 Bad Request\". This application can only be used for localhost-origin authentication.", { status: 502 })
+
+		if (err.message === "empty") return new Response("Error while parsing authentication payload: parse result was empty.", { status: 500 })
 	}
-	return new Response("An error occured while trying to verify the SSO callback.", { status: 502 })
+
+	return new Response("An unknown error occured while trying to verify the SSO callback.", { status: 500 })
 }
