@@ -38,6 +38,8 @@ export async function ssoCallback<T extends Context>(c: T): Promise<Response> {
 			return new Response(`CAS server responded with HTTP ${response.status} for service "${serviceUrl}". Raw response:\n\n${responseText}`, { status: 502 })
 		}
 
+		console.debug(responseText)
+
 		const parsed = parser.parse(responseText) as CASResponse | undefined
 
 		if (!parsed?.serviceResponse) return new Response(`Error while parsing authentication payload. Raw response:\n\n${responseText}`, { status: 500 })
