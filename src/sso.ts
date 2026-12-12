@@ -6,9 +6,12 @@ const SSO_URL = "https://sso.ui.ac.id/cas2" as const
 const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true })
 
 export async function redirectToSso<T extends Context>(c: T): Promise<Response> {
+	const reqUrl = new URL(c.req.url)
+	if (reqUrl.protocol !== "https:") return new Response("Please use HTTPS.", { status: 426 })
+
 	const loginEndpoint =
 		`${SSO_URL}/login`
-		+ `?service=${encodeURIComponent(new URL(c.req.url).origin + "/callback")}`
+		+ `?service=${encodeURIComponent(reqUrl.origin + "/callback")}`
 
 	return c.redirect(loginEndpoint, 302)
 }
